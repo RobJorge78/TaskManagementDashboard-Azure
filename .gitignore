@@ -1,0 +1,32 @@
+
+# Node.js dependencies
+node_modules/
+
+# React production build
+dist/
+
+# .NET generated files
+bin/
+obj/
+
+# SQLite database and temporary files
+*.db
+*.db-shm
+*.db-wal
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and editor files
+.vs/
+.vscode/
+
+# Test coverage reports
+coverage/
+TestResults/
+
+# Operating system files
+.DS_Store
+Thumbs.db
