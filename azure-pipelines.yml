@@ -1,0 +1,71 @@
+
+trigger:
+  - main
+
+pr:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+stages:
+  - stage: BuildAndTest
+    displayName: 'Build and Test Application'
+
+    jobs:
+      - job: Backend
+        displayName: 'Build and Test ASP.NET Core'
+
+        steps:
+          - task: UseDotNet@2
+            displayName: 'Install .NET 10 SDK'
+            inputs:
+              packageType: 'sdk'
+              version: '10.0.x'
+
+          - script: dotnet restore backend/backend.csproj
+            displayName: 'Restore backend dependencies'
+
+          - script: dotnet build backend/backend.csproj --configuration Release --no-restore
+            displayName: 'Build backend'
+
+          - task: DotNetCoreCLI@2
+            displayName: 'Run xUnit tests'
+            inputs:
+              command: 'test'
+              projects: 'Backend.Tests/Backend.Tests.csproj'
+              arguments: '--configuration Release'
+              publishTestResults: true
+
+      - job: Frontend
+        displayName: 'Build and Test React'
+
+        steps:
+          - task: UseNode@1
+            displayName: 'Install Node.js 24'
+            inputs:
+              version: '24.x'
+
+          - script: npm ci
+            workingDirectory: 'frontend'
+            displayName: 'Install frontend dependencies'
+
+          - script: npm audit
+            workingDirectory: 'frontend'
+            displayName: 'Check dependency vulnerabilities'
+
+          - script: npm run build
+            workingDirectory: 'frontend'
+            displayName: 'Build frontend'
+
+          - script: npx vitest run --environment jsdom --reporter=default --reporter=junit --outputFile=test-results.xml
+            workingDirectory: 'frontend'
+            displayName: 'Run Vitest tests'
+
+          - task: PublishTestResults@2
+            displayName: 'Publish frontend test results'
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: 'frontend/test-results.xml'
+              failTaskOnFailedTests: true
