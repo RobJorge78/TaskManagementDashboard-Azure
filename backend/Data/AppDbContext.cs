@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using backend.Models;
 
@@ -11,7 +10,11 @@ namespace backend.Data
         {
         }
 
-        public DbSet<TaskItem> Tasks { get; set; }
-            = null!;
+        protected AppDbContext(DbContextOptions options)
+            : base(options)
+        {
+        }
+
+        public DbSet<TaskItem> Tasks { get; set; } = null!;
     }
 }

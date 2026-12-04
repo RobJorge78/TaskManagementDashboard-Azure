@@ -1,4 +1,3 @@
-
 using backend.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,9 +6,23 @@ var builder = WebApplication.CreateBuilder(args);
 // Add API controller support.
 builder.Services.AddControllers();
 
-// Configure SQLite database.
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite("Data Source=tasks.db"));
+// Read the Azure SQL connection string.
+var sqlServerConnection = builder.Configuration
+    .GetConnectionString("AzureSql");
+
+// Configure the appropriate database context.
+if (!string.IsNullOrWhiteSpace(sqlServerConnection))
+{
+    // Use Azure SQL for cloud deployment.
+    builder.Services.AddDbContext<AppDbContext, SqlServerDbContext>(
+        options => options.UseSqlServer(sqlServerConnection));
+}
+else
+{
+    // Use SQLite for local development.
+    builder.Services.AddDbContext<AppDbContext>(
+        options => options.UseSqlite("Data Source=tasks.db"));
+}
 
 // Allow our React frontend to access the API.
 builder.Services.AddCors(options =>
