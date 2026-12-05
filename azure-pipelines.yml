@@ -1,4 +1,3 @@
-
 trigger:
   - main
 
@@ -37,6 +36,24 @@ stages:
               arguments: '--configuration Release'
               publishTestResults: true
 
+          - script: dotnet publish backend/backend.csproj --configuration Release --no-build --output $(Build.ArtifactStagingDirectory)/backend
+            displayName: 'Publish backend'
+
+          - task: ArchiveFiles@2
+            displayName: 'Package backend for Azure'
+            inputs:
+              rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/backend'
+              includeRootFolder: false
+              archiveType: 'zip'
+              archiveFile: '$(Build.ArtifactStagingDirectory)/backend.zip'
+              replaceExistingArchive: true
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish backend artifact'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/backend.zip'
+              artifact: 'backend'
+
       - job: Frontend
         displayName: 'Build and Test React'
 
@@ -69,3 +86,28 @@ stages:
               testResultsFormat: 'JUnit'
               testResultsFiles: 'frontend/test-results.xml'
               failTaskOnFailedTests: true
+
+  - stage: DeployBackend
+    displayName: 'Deploy Backend to Azure'
+    dependsOn: BuildAndTest
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+    jobs:
+      - job: Deploy
+        displayName: 'Deploy ASP.NET Core API'
+
+        steps:
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Download backend artifact'
+            inputs:
+              artifact: 'backend'
+              path: '$(Pipeline.Workspace)/backend'
+
+          - task: AzureWebApp@1
+            displayName: 'Deploy to Azure App Service'
+            inputs:
+              azureSubscription: 'Azure-TaskDashboard'
+              appType: 'webApp'
+              appName: 'taskdashboard-api-rob78'
+              package: '$(Pipeline.Workspace)/backend/backend.zip'
+              deploymentMethod: 'zipDeploy'
