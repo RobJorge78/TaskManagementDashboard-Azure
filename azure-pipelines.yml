@@ -1,3 +1,4 @@
+
 trigger:
   - main
 
@@ -74,6 +75,8 @@ stages:
           - script: npm run build
             workingDirectory: 'frontend'
             displayName: 'Build frontend'
+            env:
+              VITE_API_URL: 'https://taskdashboard-api-rob78-gcd4c8dvfvbedrdh.canadaeast-01.azurewebsites.net/api/tasks'
 
           - script: npx vitest run --environment jsdom --reporter=default --reporter=junit --outputFile=test-results.xml
             workingDirectory: 'frontend'
@@ -86,6 +89,12 @@ stages:
               testResultsFormat: 'JUnit'
               testResultsFiles: 'frontend/test-results.xml'
               failTaskOnFailedTests: true
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish frontend artifact'
+            inputs:
+              targetPath: '$(Build.SourcesDirectory)/frontend/dist'
+              artifact: 'frontend'
 
   - stage: DeployBackend
     displayName: 'Deploy Backend to Azure'
@@ -111,3 +120,33 @@ stages:
               appName: 'taskdashboard-api-rob78'
               package: '$(Pipeline.Workspace)/backend/backend.zip'
               deploymentMethod: 'zipDeploy'
+
+  - stage: DeployFrontend
+    displayName: 'Deploy Frontend to Azure'
+    dependsOn: DeployBackend
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+
+    jobs:
+      - job: Deploy
+        displayName: 'Deploy React Static Web App'
+
+        steps:
+          - checkout: none
+
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Download frontend artifact'
+            inputs:
+              artifact: 'frontend'
+              path: '$(Pipeline.Workspace)/frontend'
+
+          - task: AzureStaticWebApp@0
+            displayName: 'Deploy to Azure Static Web Apps'
+            inputs:
+              cwd: '$(Pipeline.Workspace)'
+              app_location: 'frontend'
+              output_location: ''
+              api_location: ''
+              skip_app_build: true
+              skip_api_build: true
+              production_branch: 'main'
+              azure_static_web_apps_api_token: '$(AZURE_STATIC_WEB_APPS_API_TOKEN)'

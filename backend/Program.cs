@@ -24,14 +24,17 @@ else
         options => options.UseSqlite("Data Source=tasks.db"));
 }
 
-// Allow our React frontend to access the API.
+// Allow our React frontends to access the API.
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactFrontend", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        policy.WithOrigins(
+            "http://localhost:5173",
+            "https://victorious-river-052f4950f.6.azurestaticapps.net"
+        )
+        .AllowAnyHeader()
+        .AllowAnyMethod();
     });
 });
 

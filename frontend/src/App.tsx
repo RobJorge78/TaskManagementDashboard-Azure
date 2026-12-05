@@ -2,6 +2,10 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 
+// Use the cloud API when configured, otherwise use localhost.
+const API_URL =
+  import.meta.env.VITE_API_URL || 'http://localhost:5285/api/tasks'
+
 // Describe what a task looks like.
 type Task = {
   id: number
@@ -26,9 +30,7 @@ function App() {
   useEffect(() => {
     async function loadTasks() {
       try {
-        const response = await fetch(
-          'http://localhost:5285/api/tasks'
-        )
+        const response = await fetch(API_URL)
 
         if (!response.ok) {
           throw new Error('Failed to load tasks')
@@ -44,7 +46,7 @@ function App() {
     loadTasks()
   }, [])
 
-  // Add a new task and save it to SQLite.
+  // Add a new task and save it to the database.
   async function addTask() {
     const title = newTask.trim()
 
@@ -54,7 +56,7 @@ function App() {
 
     try {
       const response = await fetch(
-        'http://localhost:5285/api/tasks',
+        API_URL,
         {
           method: 'POST',
           headers: {
@@ -85,7 +87,7 @@ function App() {
     }
   }
 
-  // Mark a task as completed or active and save to SQLite.
+  // Mark a task as completed or active.
   async function toggleTask(id: number) {
     const task = tasks.find((item) => item.id === id)
 
@@ -100,7 +102,7 @@ function App() {
 
     try {
       const response = await fetch(
-        `http://localhost:5285/api/tasks/${id}`,
+        `${API_URL}/${id}`,
         {
           method: 'PUT',
           headers: {
@@ -125,11 +127,11 @@ function App() {
     }
   }
 
-  // Delete a task permanently from SQLite.
+  // Delete a task permanently from the database.
   async function deleteTask(id: number) {
     try {
       const response = await fetch(
-        `http://localhost:5285/api/tasks/${id}`,
+        `${API_URL}/${id}`,
         {
           method: 'DELETE',
         }
@@ -148,7 +150,7 @@ function App() {
     }
   }
 
-  // Edit a task title and save the change to SQLite.
+  // Edit a task title and save the change.
   async function editTask(id: number) {
     // Find the selected task.
     const task = tasks.find((item) => item.id === id)
@@ -180,7 +182,7 @@ function App() {
     try {
       // Send the updated task to ASP.NET Core.
       const response = await fetch(
-        `http://localhost:5285/api/tasks/${id}`,
+        `${API_URL}/${id}`,
         {
           method: 'PUT',
           headers: {
@@ -194,7 +196,7 @@ function App() {
         throw new Error('Failed to edit task')
       }
 
-      // Update React after SQLite saves the change.
+      // Update React after the database saves the change.
       setTasks((previousTasks) =>
         previousTasks.map((item) =>
           item.id === id ? updatedTask : item
